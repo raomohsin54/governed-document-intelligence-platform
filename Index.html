@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From Paper Operations to Governed Data Products | Mohsin Mukhtiar</title>
+<meta name="description" content="Case study: a production Data & AI platform connecting document intelligence, human decision controls, operational reconciliation and finance. By Mohsin Mukhtiar, Data & Analytics Lead.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070d17;--bg2:#0b1424;--panel:#101c2f;--panel2:#142339;--line:#22364f;
+  --text:#e9f0f8;--muted:#a3b4c8;--teal:#3fd0c0;--cyan:#6cc9e0;--green:#8fdca8;--amber:#f0c674;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.65;font-size:17px;-webkit-font-smoothing:antialiased}
+a{color:var(--cyan)}
+a:focus-visible,button:focus-visible,.nav a:focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1140px;margin:0 auto;padding:0 24px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--teal);color:#04121a;padding:8px 14px;border-radius:8px;z-index:100;font-weight:700}
+.skip:focus{left:8px}
+h1,h2,h3{line-height:1.12;letter-spacing:-.025em;margin:0}
+h1{font-size:clamp(2.5rem,6vw,4.9rem);font-weight:800;max-width:15ch}
+h2{font-size:clamp(1.8rem,3.4vw,2.7rem);font-weight:700;max-width:22ch}
+h3{font-size:1.15rem;font-weight:700;letter-spacing:-.01em}
+p{margin:0 0 14px;color:var(--muted)}
+.lede{font-size:1.2rem;color:#c9d6e6;max-width:62ch}
+.sect-intro{max-width:64ch;margin-top:16px;font-size:1.05rem}
+section{padding:92px 0;position:relative}
+section+section{border-top:1px solid rgba(34,54,79,.6)}
+.alt{background:linear-gradient(180deg,var(--bg2),var(--bg))}
+.sub{color:var(--teal);font-weight:600;font-size:.95rem;margin-bottom:14px}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:50;background:rgba(7,13,23,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:28px;height:58px}
+.nav b{font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.nav ul{display:flex;gap:20px;list-style:none;margin:0 0 0 auto;padding:0;overflow-x:auto;scrollbar-width:none}
+.nav ul::-webkit-scrollbar{display:none}
+.nav a{color:var(--muted);text-decoration:none;font-size:.9rem;font-weight:600;white-space:nowrap;padding:6px 2px;border-bottom:2px solid transparent}
+.nav a:hover,.nav a.on{color:var(--text);border-color:var(--teal)}
+
+/* hero */
+.hero{padding:110px 0 90px;background:
+  radial-gradient(900px 480px at 85% -10%,rgba(63,208,192,.16),transparent 60%),
+  radial-gradient(700px 420px at 0% 10%,rgba(108,201,224,.10),transparent 60%),var(--bg);overflow:hidden}
+.pill{display:inline-block;border:1px solid var(--line);color:var(--teal);border-radius:999px;padding:6px 14px;font-size:.88rem;font-weight:600;margin-bottom:26px;background:rgba(63,208,192,.06)}
+.hero .lede{margin-top:26px}
+.tagline{margin-top:30px;padding-left:18px;border-left:3px solid var(--teal);color:var(--text);font-weight:600;font-size:1.1rem;max-width:56ch}
+.tagline span{display:block;color:var(--muted);font-weight:500}
+.chain{display:flex;flex-wrap:wrap;gap:8px;margin-top:38px;align-items:center;font-size:.88rem;font-weight:600;color:var(--muted)}
+.chain i{font-style:normal;color:var(--teal)}
+.hero .who{margin-top:34px;color:var(--muted);font-size:.98rem}
+.hero .who b{color:var(--text)}
+
+/* metrics */
+.metrics{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:16px;margin-top:44px}
+.m{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--r);padding:24px;transition:transform .25s,border-color .25s}
+.m:hover{transform:translateY(-3px);border-color:rgba(63,208,192,.5)}
+.m .n{font-size:clamp(2.3rem,4vw,3.3rem);font-weight:800;letter-spacing:-.04em;color:#fff;line-height:1}
+.m .l{margin-top:10px;color:var(--muted);font-size:.95rem;line-height:1.45}
+.m.lead{grid-row:span 2;background:linear-gradient(160deg,rgba(63,208,192,.18),var(--panel) 55%);border-color:rgba(63,208,192,.4);display:flex;flex-direction:column;justify-content:flex-end}
+.m.lead .n{font-size:clamp(3.6rem,7vw,6rem);color:var(--teal)}
+.note{margin-top:22px;padding:16px 20px;border:1px solid rgba(240,198,116,.3);background:rgba(240,198,116,.06);border-radius:12px;color:#e2d4b0;font-size:.95rem}
+.note b{color:var(--amber)}
+
+/* generic grids/cards */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--r);padding:26px;transition:border-color .25s,transform .25s}
+.card:hover{border-color:rgba(63,208,192,.45)}
+.card p:last-child{margin-bottom:0}
+.mt{margin-top:44px}
+ul.tick{list-style:none;margin:14px 0 0;padding:0}
+ul.tick li{position:relative;padding-left:26px;margin:9px 0;color:var(--muted)}
+ul.tick li::before{content:"";position:absolute;left:0;top:.62em;width:10px;height:6px;border-left:2px solid var(--teal);border-bottom:2px solid var(--teal);transform:rotate(-45deg)}
+ul.cross li::before{width:10px;height:0;border-left:0;border-bottom:2px solid #6b7c92;transform:none;top:.8em}
+
+/* problem */
+.question{margin-top:34px;padding:28px 32px;border-radius:var(--r);background:linear-gradient(120deg,rgba(63,208,192,.12),rgba(108,201,224,.04));border:1px solid rgba(63,208,192,.3);font-size:1.35rem;font-weight:700;letter-spacing:-.015em;max-width:30em}
+.old li{color:var(--muted)}
+
+/* role */
+.role-q{font-size:clamp(1.3rem,2.4vw,1.8rem);font-weight:600;letter-spacing:-.02em;line-height:1.35;color:var(--text);max-width:34em;margin-top:22px}
+.resp{display:flex;flex-wrap:wrap;gap:10px;margin-top:34px}
+.resp span{padding:10px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-weight:600;font-size:.95rem;color:#d4deea}
+.resp span.lead{border-color:rgba(63,208,192,.5);color:var(--teal)}
+.span{margin-top:38px;padding:22px 26px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-weight:700;font-size:.95rem}
+.span i{font-style:normal;color:var(--teal)}
+
+/* before/after */
+.ba .card.b{background:var(--panel);}
+.ba .card.a{border-color:rgba(63,208,192,.45);background:linear-gradient(170deg,rgba(63,208,192,.12),var(--panel2) 60%)}
+.ba h3{margin-bottom:6px;font-size:1.3rem}
+.ba .tag{color:var(--muted);font-size:.9rem;margin-bottom:6px}
+.ba .a .tag{color:var(--teal)}
+
+/* architecture */
+.arch{display:grid;grid-template-columns:repeat(4,1fr);gap:34px;margin-top:48px;position:relative}
+.stage{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:20px;padding:20px;position:relative}
+.stage::after{content:"";position:absolute;right:-34px;top:50%;width:34px;height:2px;background:linear-gradient(90deg,var(--teal),var(--cyan))}
+.stage:last-child::after{display:none}
+.stage>h3{font-size:1.05rem;margin-bottom:4px}
+.stage>p{font-size:.88rem;margin-bottom:16px}
+.node{position:relative;background:rgba(7,13,23,.6);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:22px;font-size:.92rem;font-weight:600;color:#dbe6f2;line-height:1.35}
+.node small{display:block;color:var(--muted);font-weight:500;font-size:.8rem;margin-top:2px}
+.node:first-of-type{margin-top:0}
+.node+.node::before{content:"";position:absolute;left:50%;top:-22px;height:22px;width:2px;background:linear-gradient(var(--teal),var(--cyan))}
+.node.human{border-color:rgba(240,198,116,.55);background:rgba(240,198,116,.07)}
+.node.human small{color:#cdb989}
+.node.trust{border-color:rgba(143,220,168,.6);background:rgba(143,220,168,.08)}
+.legend{display:flex;flex-wrap:wrap;gap:18px;margin-top:22px;font-size:.88rem;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:8px;vertical-align:-1px;border:1px solid var(--line);background:rgba(7,13,23,.6)}
+.legend .h::before{border-color:var(--amber);background:rgba(240,198,116,.25)}
+.legend .t::before{border-color:var(--green);background:rgba(143,220,168,.25)}
+.lane{margin-top:30px;border:1px dashed rgba(108,201,224,.5);border-radius:20px;padding:22px;background:rgba(108,201,224,.04)}
+.lane h3{margin-bottom:14px;font-size:1.05rem}
+.lane-flow{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+.lane-flow div{flex:1 1 170px;background:rgba(7,13,23,.6);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:600;font-size:.92rem}
+.lane-flow div small{display:block;color:var(--muted);font-weight:500;font-size:.8rem}
+.lane-flow i{font-style:normal;color:var(--cyan);align-self:center}
+
+/* apps */
+.app{padding:30px}
+.app .who{display:inline-block;font-size:.85rem;font-weight:700;padding:4px 12px;border-radius:999px;background:rgba(63,208,192,.12);color:var(--teal);margin-bottom:16px}
+.app.fin .who{background:rgba(108,201,224,.12);color:var(--cyan)}
+.shift{margin-top:30px;padding:26px 30px;border-radius:var(--r);border:1px solid rgba(63,208,192,.35);background:linear-gradient(120deg,rgba(63,208,192,.1),transparent);font-size:1.15rem;font-weight:600;max-width:none;color:var(--text)}
+
+/* HITL */
+.hitl{background:radial-gradient(800px 400px at 50% 0%,rgba(63,208,192,.1),transparent 65%),var(--bg2)}
+.hitl h2{max-width:none;font-size:clamp(2rem,4.6vw,3.6rem)}
+.eq{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:40px 0;justify-content:flex-start}
+.eq div{padding:14px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-weight:700;font-size:.98rem}
+.eq i{font-style:normal;color:var(--teal);font-weight:800;font-size:1.2rem}
+.eq .res{border-color:rgba(143,220,168,.6);background:rgba(143,220,168,.1);color:var(--green)}
+.gates{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:10px}
+.gate{padding:16px;border-radius:14px;border:1px solid rgba(240,198,116,.4);background:rgba(240,198,116,.06);font-weight:700;font-size:.93rem;text-align:center;color:#ecdcae}
+
+/* governance */
+.principle{padding:26px}
+.principle h3{margin-bottom:10px;color:#fff}
+.principle h3::before{content:"";display:block;width:28px;height:3px;border-radius:2px;background:var(--teal);margin-bottom:16px}
+
+/* status */
+.status{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:40px}
+.st{display:flex;gap:16px;align-items:flex-start;padding:20px 22px;background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:14px;font-weight:600;color:#dbe6f2}
+.st::before{content:"";flex:none;width:12px;height:12px;margin-top:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 5px rgba(143,220,168,.16)}
+.live{display:inline-flex;gap:10px;align-items:center;padding:8px 16px;border-radius:999px;border:1px solid rgba(143,220,168,.5);background:rgba(143,220,168,.08);color:var(--green);font-weight:700;font-size:.92rem;margin-bottom:22px}
+.live::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--green)}
+
+/* tech */
+.tech{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.tech span{padding:9px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-weight:600;font-size:.92rem;color:#cfdbe8}
+
+/* footer */
+footer{padding:90px 0 60px;background:linear-gradient(180deg,var(--bg),#050a12);border-top:1px solid var(--line)}
+footer h2{font-size:clamp(1.8rem,3.2vw,2.4rem)}
+.links{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-block;padding:12px 22px;border-radius:12px;font-weight:700;text-decoration:none;border:1px solid var(--line);color:var(--text);background:var(--panel);transition:border-color .2s,transform .2s}
+.btn:hover{border-color:var(--teal);transform:translateY(-2px)}
+.btn.p{background:var(--teal);color:#04121a;border-color:var(--teal)}
+.fine{margin-top:44px;padding-top:24px;border-top:1px solid var(--line);font-size:.86rem;color:#7e90a6;max-width:80ch}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+.rv.in{opacity:1;transform:none}
+.no-js .rv{opacity:1;transform:none}
+
+@media(max-width:980px){
+  .metrics{grid-template-columns:1fr 1fr}
+  .m.lead{grid-column:span 2;grid-row:auto}
+  .arch{grid-template-columns:1fr;gap:38px}
+  .stage::after{right:auto;left:50%;top:auto;bottom:-38px;width:2px;height:38px;background:linear-gradient(var(--teal),var(--cyan))}
+  .gates{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:720px){
+  body{font-size:16px}
+  section{padding:68px 0}
+  .hero{padding:72px 0 64px}
+  .g2,.g3,.status{grid-template-columns:1fr}
+  .nav b{display:none}
+  .nav ul{margin-left:0}
+  .gates{grid-template-columns:1fr 1fr}
+  .chain{font-size:.82rem}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .rv{opacity:1;transform:none;transition:none}
+  .m,.card,.btn{transition:none}
+}
+</style>
+</head>
+<body class="no-js">
+<script>document.body.classList.remove('no-js')</script>
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="nav" aria-label="Case study sections">
+  <div class="wrap">
+    <b>Mohsin Mukhtiar</b>
+    <ul>
+      <li><a href="#proof">Proof</a></li>
+      <li><a href="#role">My role</a></li>
+      <li><a href="#impact">Impact</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#apps">Applications</a></li>
+      <li><a href="#hitl">Human control</a></li>
+      <li><a href="#governance">Governance</a></li>
+      <li><a href="#production">Production</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="pill">Production Data &amp; AI case study</div>
+    <h1>From Paper Operations to Governed Data Products</h1>
+    <p class="lede">How a handwritten operational process became a production Data &amp; AI platform, connecting document intelligence, human decision controls, operational reconciliation and finance.</p>
+    <p class="tagline">AI accelerated the interpretation. Governance made it trustworthy. Human approval made it operational.</p>
+    <div class="chain" aria-label="Scope of the work">
+      <span>Business problem</span><i>›</i><span>Data architecture</span><i>›</i><span>Governance</span><i>›</i><span>AI</span><i>›</i><span>Workflow</span><i>›</i><span>Human decision controls</span><i>›</i><span>Finance</span><i>›</i><span>Analytics</span><i>›</i><span>Production operations</span>
+    </div>
+    <p class="who"><b>Mohsin Mukhtiar</b> · Data &amp; Analytics Lead · Perth, Western Australia</p>
+  </div>
+</header>
+
+<main id="main">
+
+<section id="proof">
+  <div class="wrap">
+    <p class="sub">Production proof</p>
+    <h2>Live in production, with human approval built in</h2>
+    <p class="sect-intro">The platform is no longer a prototype. It processes handwritten runsheets daily and carries them through governed review into finance-ready outputs.</p>
+    <div class="metrics rv">
+      <div class="m lead"><div class="n">50+</div><div class="l">runsheets processed on a typical operational day</div></div>
+      <div class="m"><div class="n">163</div><div class="l">runsheets processed in an initial WA production snapshot</div></div>
+      <div class="m"><div class="n">163</div><div class="l">accepted through initial document-processing intake</div></div>
+      <div class="m"><div class="n">155</div><div class="l">correction workflows completed</div></div>
+      <div class="m"><div class="n">66</div><div class="l">subcontractor records finance-ready at snapshot time</div></div>
+      <div class="m"><div class="n">2</div><div class="l">purpose-built Snowflake workflow applications</div></div>
+    </div>
+    <div class="note"><b>How to read these numbers.</b> “Accepted through intake” describes document-processing intake acceptance. It is not a measure of AI extraction accuracy. Extraction output is verified through validation, reconciliation and human review. <br>Initial anonymised WA production snapshot, 30 Nov–4 Dec 2026.</div>
+  </div>
+</section>
+
+<section id="problem" class="alt">
+  <div class="wrap">
+    <p class="sub">The business problem</p>
+    <h2>Paper evidence was driving a digital business process</h2>
+    <p class="sect-intro">Driver runsheets were handwritten and reviewed manually across operations, compliance and finance. The process relied heavily on people to interpret documents, validate records and prepare them for downstream operational and financial use.</p>
+    <div class="g2 mt rv">
+      <div class="card">
+        <h3>What people had to do, record by record</h3>
+        <ul class="tick old">
+          <li>Interpret handwritten documents</li>
+          <li>Validate hours and identify deductions</li>
+          <li>Reconcile activities against transport-system records</li>
+          <li>Resolve corrections and assess compliance</li>
+          <li>Decide finance readiness</li>
+          <li>Prepare subcontractor RCTI and payment outputs</li>
+          <li>Inspect individual records to see cost</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>The real design question</h3>
+        <p>Reading a handwritten form is the easy part to demonstrate. The harder question is the one that decides whether a platform can be used in production:</p>
+        <p style="color:#fff;font-size:1.25rem;font-weight:700;line-height:1.35;margin-top:10px">When is extracted information trustworthy enough to influence an operational or financial decision?</p>
+        <p style="margin-top:14px">The architecture exists to answer that question explicitly, at every step.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="role">
+  <div class="wrap">
+    <p class="sub">My role</p>
+    <h2>Architecture, governance and production delivery</h2>
+    <p class="role-q">I led the solution architecture and data design from document ingestion through governed review, operational reconciliation, approved hours, finance-ready outputs and trusted reporting.</p>
+    <p class="sect-intro">I owned the end-to-end design and the path to production, not a single layer of the stack. That covers how the data is modelled and governed, how AI output is validated, where humans decide, and how the result is released to finance and reporting.</p>
+    <div class="resp rv">
+      <span class="lead">Solution architecture</span><span class="lead">Production rollout</span><span class="lead">Human-in-the-loop controls</span>
+      <span>Data platform design</span><span>Data modelling</span><span>Governance patterns</span><span>Validation logic</span><span>Workflow design</span><span>Transport-system integration</span><span>Trusted data products</span><span>Hypercare and operational stabilisation</span>
+    </div>
+    <div class="span rv" aria-label="Span of ownership">
+      <span>Business problem</span><i>›</i><span>Architecture</span><i>›</i><span>Governance</span><i>›</i><span>AI</span><i>›</i><span>Workflow</span><i>›</i><span>Decision controls</span><i>›</i><span>Finance</span><i>›</i><span>Production</span>
+    </div>
+  </div>
+</section>
+
+<section id="impact" class="alt">
+  <div class="wrap">
+    <p class="sub">Business impact</p>
+    <h2>From handling every record to reviewing the exceptions</h2>
+    <p class="sect-intro">The platform reduced substantial manual effort and shifted processing from record-by-record handling toward exception-based review.</p>
+    <div class="g2 ba mt rv">
+      <div class="card b">
+        <p class="tag">Before</p>
+        <h3>Manual, fragmented, hard to audit</h3>
+        <ul class="tick cross">
+          <li>Handwritten evidence</li>
+          <li>High manual effort</li>
+          <li>Repeated document review</li>
+          <li>Fragmented reconciliation</li>
+          <li>Manual operational checking</li>
+          <li>Manual finance preparation</li>
+          <li>Difficult audit trail</li>
+          <li>Management sampling individual runsheets for cost visibility</li>
+        </ul>
+      </div>
+      <div class="card a">
+        <p class="tag">After</p>
+        <h3>Governed, reconciled, exception-based</h3>
+        <ul class="tick">
+          <li>50+ runsheets a day processed through a governed workflow</li>
+          <li>AI-assisted extraction</li>
+          <li>Reconciliation against operational system data</li>
+          <li>Exception-based review</li>
+          <li>Human approval retained for consequential decisions</li>
+          <li>Weekly subcontractor payment outputs supported by trusted data</li>
+          <li>One operational, finance and compliance data foundation</li>
+          <li>Improved cost visibility and auditability</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="architecture">
+  <div class="wrap">
+    <p class="sub">Solution architecture</p>
+    <h2>From unstructured evidence to governed business action</h2>
+    <p class="sect-intro">Evidence flows left to right through four stages. Two of them are explicit human gates, so nothing reaches finance on machine output alone.</p>
+
+    <div class="arch rv">
+      <div class="stage">
+        <h3>Capture</h3><p>Evidence in, nothing lost</p>
+        <div class="node">Handwritten operational documents<small>Source evidence</small></div>
+        <div class="node">Document intelligence extraction<small>AI interprets the page</small></div>
+        <div class="node">Immutable raw evidence<small>Original preserved</small></div>
+      </div>
+      <div class="stage">
+        <h3>Govern</h3><p>Rules before people</p>
+        <div class="node">Snowflake governed data platform<small>Single foundation</small></div>
+        <div class="node">Deterministic validation<small>Hours, deductions, compliance</small></div>
+        <div class="node">Transport-system reconciliation<small>Extracted data vs system records</small></div>
+      </div>
+      <div class="stage">
+        <h3>Decide: operations</h3><p>Exceptions to people</p>
+        <div class="node">Runsheet Management App<small>Review and resolve</small></div>
+        <div class="node human">Human corrections &amp; operational approval<small>Accountable decision</small></div>
+        <div class="node trust">Trusted current state<small>Approved, governed record</small></div>
+      </div>
+      <div class="stage">
+        <h3>Decide: finance</h3><p>Gated release</p>
+        <div class="node">RCTI Finance App<small>Finance workspace</small></div>
+        <div class="node human">Finance review &amp; payment readiness<small>Accountable decision</small></div>
+        <div class="node trust">Weekly subcontractor payment output<small>Built on trusted data</small></div>
+      </div>
+    </div>
+    <div class="legend" aria-label="Legend"><span>Automated or system step</span><span class="h">Human decision gate</span><span class="t">Trusted, approved state</span></div>
+
+    <div class="lane rv">
+      <h3>In parallel: trusted data products for reporting</h3>
+      <div class="lane-flow">
+        <div>Trusted gold data products<small>Governed, reusable</small></div><i>›</i>
+        <div>Power BI<small>Governed reporting layer</small></div><i>›</i>
+        <div>Operational monitoring<small>Day-to-day visibility</small></div><i>›</i>
+        <div>Compliance<small>Genuine failures surfaced</small></div><i>›</i>
+        <div>Cost visibility<small>Beyond sampling</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="apps" class="alt">
+  <div class="wrap">
+    <p class="sub">Purpose-built workflow applications</p>
+    <h2>A data platform that runs operations, not only reports on them</h2>
+    <p class="sect-intro">Two Snowflake applications put the governed data in front of the people who are accountable for it.</p>
+    <div class="g2 mt rv">
+      <div class="card app">
+        <span class="who">Used by Operations</span>
+        <h3>Runsheet Management App</h3>
+        <p>Where extracted data is reviewed and approved before it becomes trusted downstream data.</p>
+        <ul class="tick">
+          <li>Review extracted runsheet data</li>
+          <li>Correct OCR and extraction errors</li>
+          <li>Resolve operational exceptions</li>
+          <li>Validate hours and review deductions</li>
+          <li>Review transport-system reconciliation</li>
+          <li>Approve the trusted operational state</li>
+        </ul>
+      </div>
+      <div class="card app fin">
+        <span class="who">Used by Finance</span>
+        <h3>RCTI Finance App</h3>
+        <p>Where finance controls readiness and reviews payment-related exceptions before weekly processing.</p>
+        <ul class="tick">
+          <li>Review finance-ready records</li>
+          <li>Validate supplier and rate resolution</li>
+          <li>Resolve financial exceptions</li>
+          <li>Control RCTI readiness</li>
+          <li>Prepare and generate subcontractor payment outputs</li>
+        </ul>
+      </div>
+    </div>
+    <p class="shift rv">The warehouse became an operational workflow platform: the same governed data supports review, approval, payment and reporting.</p>
+  </div>
+</section>
+
+<section id="hitl" class="hitl">
+  <div class="wrap">
+    <p class="sub">Human-in-the-loop by design</p>
+    <h2>AI accelerates. Humans remain accountable.</h2>
+    <p class="sect-intro">AI helps with extraction and processing. Decisions with operational or financial consequences stay with people, inside the workflow rather than around it.</p>
+    <div class="eq rv" aria-label="Trust equation">
+      <div>AI extraction</div><i>+</i><div>Deterministic validation</div><i>+</i><div>Transport-system reconciliation</div><i>+</i><div>Human approval</div><i>=</i><div class="res">Trusted operational and financial data</div>
+    </div>
+    <h3 style="margin-bottom:14px">Human approval stays embedded around</h3>
+    <div class="gates rv">
+      <div class="gate">Corrections</div><div class="gate">Hours</div><div class="gate">Deductions</div><div class="gate">Operational exceptions</div><div class="gate">Rate exceptions</div><div class="gate">Finance readiness</div>
+    </div>
+  </div>
+</section>
+
+<section id="governance">
+  <div class="wrap">
+    <p class="sub">Governance principles</p>
+    <h2>Six principles that make AI output safe to use</h2>
+    <div class="g3 mt rv">
+      <div class="card principle"><h3>Evidence first</h3><p>Original source evidence is preserved, so any record can be traced back to what was actually written.</p></div>
+      <div class="card principle"><h3>Corrections are events, not destructive edits</h3><p>Human changes are recorded as auditable events. Nothing is silently overwritten.</p></div>
+      <div class="card principle"><h3>Uncertainty remains visible</h3><p>Ambiguous data is routed for review instead of being guessed into a trusted state.</p></div>
+      <div class="card principle"><h3>Complete does not mean compliant</h3><p>A fully populated record can still represent a genuine compliance failure, so validation checks the rules, not only the fields.</p></div>
+      <div class="card principle"><h3>Trusted downstream outputs are gated</h3><p>Incomplete or unresolved records do not flow silently into finance-ready outputs.</p></div>
+      <div class="card principle"><h3>Humans retain accountability</h3><p>AI speeds up interpretation. It does not remove responsibility for consequential decisions.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="production" class="alt">
+  <div class="wrap">
+    <div class="live">Production · WA rollout live</div>
+    <h2>No longer a prototype</h2>
+    <p class="sect-intro">The platform moved from development into production operations, and the first hypercare week is complete.</p>
+    <div class="status rv">
+      <div class="st">WA rollout live</div>
+      <div class="st">First hypercare week completed</div>
+      <div class="st">50+ runsheets a day flowing through production</div>
+      <div class="st">Weekly subcontractor RCTI and payment workflow operational</div>
+      <div class="st">Human approval embedded in the workflow</div>
+      <div class="st">Trusted data supporting operational and finance processes</div>
+    </div>
+  </div>
+</section>
+
+<section id="lessons">
+  <div class="wrap">
+    <p class="sub">Key lessons</p>
+    <h2>What this delivery reinforced</h2>
+    <div class="g2 mt rv">
+      <div class="card"><h3>Design for trust, not only extraction</h3><p>The value is not in reading the page. It is in deciding when the result may be used, and making that decision visible and controlled.</p></div>
+      <div class="card"><h3>Route exceptions, do not hide them</h3><p>Surfacing uncertainty to the right person is what lets the volume run through a process without weakening control.</p></div>
+      <div class="card"><h3>Put decisions inside the data platform</h3><p>When review and approval happen on governed data, the audit trail is a by-product of the work rather than a separate task.</p></div>
+      <div class="card"><h3>Treat rollout as part of the architecture</h3><p>Hypercare and stabilisation determine whether a design becomes an operating capability.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="technology" class="alt">
+  <div class="wrap">
+    <p class="sub">Technology</p>
+    <h2>The supporting stack</h2>
+    <p class="sect-intro">Technology choices served the architecture and the controls above. They are the supporting proof, not the story.</p>
+    <div class="tech rv">
+      <span>Snowflake</span><span>dbt</span><span>Azure Data Factory</span><span>Azure Document Intelligence</span><span>Power BI</span><span>Streamlit / Snowflake applications</span><span>SQL</span><span>Python</span><span>Event-driven processing</span><span>Governed semantic and reporting layers</span>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer id="contact">
+  <div class="wrap">
+    <h2>Mohsin Mukhtiar</h2>
+    <p style="margin-top:10px;font-size:1.1rem;color:#c9d6e6">Data &amp; Analytics Lead · Perth, Western Australia</p>
+    <p class="sect-intro" style="margin-top:12px">A production case study in governed Data &amp; AI architecture, human-in-the-loop design and operational transformation.</p>
+    <div class="links">
+      <a class="btn p" href="https://www.linkedin.com/in/mohsin-mukhtiar" rel="noopener">LinkedIn</a>
+      <a class="btn" href="https://github.com/raomohsin54" rel="noopener">GitHub</a>
+    </div>
+    <p class="fine">Public-safe case study. Company-specific names, financial values, internal object names, source mappings and production screenshots have been removed or generalised. Metrics are from an initial anonymised WA production snapshot, 30 Nov–4 Dec 2026, and “accepted through intake” is not a measure of AI extraction accuracy.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var els=document.querySelectorAll('.rv');
+  if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});}
+  else{
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});
+    els.forEach(function(e){io.observe(e)});
+  }
+  var links=document.querySelectorAll('.nav a'),map={};
+  links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a});
+  if('IntersectionObserver' in window){
+    var so=new IntersectionObserver(function(es){es.forEach(function(e){
+      if(e.isIntersecting&&map[e.target.id]){links.forEach(function(a){a.classList.remove('on')});map[e.target.id].classList.add('on')}
+    })},{rootMargin:'-40% 0px -55% 0px'});
+    Object.keys(map).forEach(function(id){var s=document.getElementById(id);if(s)so.observe(s)});
+  }
+})();
+</script>
+</body>
+</html>
